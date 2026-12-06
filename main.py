@@ -1,4 +1,5 @@
 import customtkinter as ctk
+import database
 
 
 class BrainNotes:
@@ -11,6 +12,7 @@ class BrainNotes:
 
         ctk.set_appearance_mode("dark")
         ctk.set_default_color_theme("blue")
+        database.initialize_database()
 
         self.create_layout()
 
@@ -43,7 +45,8 @@ class BrainNotes:
         self.new_note_button = ctk.CTkButton(
             self.sidebar,
             text="+ New Note",
-            height=38
+            height=38,
+            command=self.create_new_note
         )
         self.new_note_button.pack(
             padx=15,
@@ -72,6 +75,17 @@ class BrainNotes:
             padx=20,
             pady=(20, 10),
             anchor="w"
+        )
+
+        self.notes_list = ctk.CTkScrollableFrame(
+            self.sidebar,
+            fg_color="transparent"
+        )
+        self.notes_list.pack(
+            padx=10,
+            pady=5,
+            fill="both",
+            expand=True
         )
 
         # Editor area
@@ -124,6 +138,38 @@ class BrainNotes:
             pady=15,
             anchor="e"
         )
+        self.load_notes()
+
+    def load_notes(self):
+        # Remove existing note buttons
+        for widget in self.notes_list.winfo_children():
+            widget.destroy()
+
+        # Retrieve notes from SQLite
+        notes = database.get_all_notes()
+
+        for note in notes:
+            note_id, title, content, created_at, updated_at = note
+
+            button = ctk.CTkButton(
+                self.notes_list,
+                text=title,
+                anchor="w",
+                fg_color="transparent",
+                text_color=("gray10", "gray90"),
+                hover_color=("gray80", "gray25")
+            )
+
+            button.pack(fill="x", pady=3)
+
+
+    def create_new_note(self):
+        note_id = database.create_note()
+
+        self.load_notes()
+
+        self.save_status.configure(text="New note created")
+
 
     def run(self):
         self.root.mainloop()

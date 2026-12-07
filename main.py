@@ -13,8 +13,49 @@ class BrainNotes:
         ctk.set_appearance_mode("dark")
         ctk.set_default_color_theme("blue")
         database.initialize_database()
-
+        self.current_note_id = None
+        self.current_note_id = None
+        self.save_job = None
+        self.is_loading_note = False
         self.create_layout()
+
+
+    def schedule_autosave(self, event=None):
+        if self.is_loading_note or self.current_note_id is None:
+            return
+
+        # Cancel previous scheduled save
+        if self.save_job is not None:
+            self.root.after_cancel(self.save_job)
+
+        # Save after 800 milliseconds of inactivity
+        self.save_job = self.root.after(
+            800,
+            self.save_current_note
+        )
+
+
+    def save_current_note(self):
+        self.save_job = None
+
+        if self.current_note_id is None:
+            return
+
+        title = self.note_title.get().strip()
+        content = self.note_content.get("1.0", "end-1c")
+
+        if not title:
+            title = "Untitled"
+
+        database.update_note(
+            self.current_note_id,
+            title,
+            content
+        )
+
+        self.save_status.configure(text="All changes saved")
+
+        self.load_notes()
 
     def create_layout(self):
         # Main container
@@ -140,6 +181,32 @@ class BrainNotes:
         )
         self.load_notes()
 
+        self.note_title.bind(
+            "<KeyRelease>",
+            self.schedule_autosave
+        )
+
+        self.note_content.bind(
+            "<KeyRelease>",
+            self.schedule_autosave
+        )
+
+    def select_note(self, note):
+        note_id, title, content, created_at, updated_at = note
+
+        self.current_note_id = note_id
+        self.is_loading_note = True
+
+        self.note_title.delete(0, "end")
+        self.note_title.insert(0, title)
+
+        self.note_content.delete("1.0", "end")
+        self.note_content.insert("1.0", content)
+
+        self.is_loading_note = False
+
+        self.save_status.configure(text="Note loaded")
+
     def load_notes(self):
         # Remove existing note buttons
         for widget in self.notes_list.winfo_children():
@@ -157,9 +224,9 @@ class BrainNotes:
                 anchor="w",
                 fg_color="transparent",
                 text_color=("gray10", "gray90"),
-                hover_color=("gray80", "gray25")
+                hover_color=("gray80", "gray25"),
+                command=lambda n=note: self.select_note(n)
             )
-
             button.pack(fill="x", pady=3)
 
 
@@ -168,7 +235,12 @@ class BrainNotes:
 
         self.load_notes()
 
-        self.save_status.configure(text="New note created")
+        notes = database.get_all_notes()
+
+        for note in notes:
+            if note[0] == note_id:
+                self.select_note(note)
+                break
 
 
     def run(self):
@@ -178,4 +250,3 @@ class BrainNotes:
 if __name__ == "__main__":
     app = BrainNotes()
     app.run()
-

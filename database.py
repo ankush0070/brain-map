@@ -67,3 +67,8 @@ def delete_note(note_id):
             (note_id,)
         )
 
+def clear_notes():
+    with get_connection() as connection:
+        cursor = connection.execute("DELETE FROM notes")
+        return cursor.rowcount
+

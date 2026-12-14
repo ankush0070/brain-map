@@ -141,18 +141,43 @@ class BrainNotes:
         )
 
         # Note title
+        # Editor header
+        self.editor_header = ctk.CTkFrame(
+          self.editor,
+          fg_color="transparent"
+)
+        self.editor_header.pack(
+          padx=35,
+          pady=(35, 15),
+          fill="x"
+)
+
+# Note title
         self.note_title = ctk.CTkEntry(
-            self.editor,
-            placeholder_text="Note title...",
-            font=("Arial", 26, "bold"),
-            height=55,
-            border_width=0
-        )
+          self.editor_header,
+          placeholder_text="Note title...",
+          font=("Arial", 26, "bold"),
+          height=55,
+          border_width=0
+)
         self.note_title.pack(
-            padx=35,
-            pady=(35, 15),
-            fill="x"
+          side="left",
+          fill="x",
+          expand=True,
+          padx=(0, 15)
+)
+
+        # Delete button
+        self.delete_button = ctk.CTkButton(
+            self.editor_header,
+            text="Delete",
+            width=90,
+            height=38,
+            fg_color="#B42318",
+            hover_color="#8F1D14",
+            command=self.delete_current_note
         )
+        self.delete_button.pack(side="right")
 
         # Note content
         self.note_content = ctk.CTkTextbox(
